@@ -1,11 +1,10 @@
 import { notFound } from "next/navigation";
-import { Shirt } from "lucide-react";
 import AddToCart from "@/components/shop/AddToCart";
+import ProductGallery from "@/components/shop/ProductGallery";
 import { getProductBySlug } from "@/lib/data/products";
 import { formatPrice } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
-
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
@@ -21,13 +20,11 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <section className="grid gap-10 py-10 md:grid-cols-2">
-      <div className="flex aspect-[4/5] items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800 to-zinc-950">
-        <Shirt size={160} strokeWidth={0.75} className="text-zinc-600" />
-      </div>
+      <ProductGallery images={product.images} video={product.video} name={product.name} />
 
       <div className="space-y-6">
         <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">{product.category}</p>
+          <p className="text-xs text-zinc-500">{product.team ?? product.category}</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{product.name}</h1>
         </div>
         <p className="text-3xl font-bold text-lime-400">{formatPrice(product.price)}</p>

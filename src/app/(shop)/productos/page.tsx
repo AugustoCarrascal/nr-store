@@ -8,8 +8,6 @@ import { buildHref, cleanParams, filterProducts, sortProducts, type CatalogParam
 
 export const metadata = { title: "Camisetas | NR STORE" };
 
-
-
 export default async function ProductosPage({
   searchParams,
 }: {

@@ -32,9 +32,7 @@ export const useCart = create<CartState>()(
           if (existing) {
             return {
               items: state.items.map((i) =>
-                i === existing
-                  ? { ...i, quantity: Math.min(i.quantity + 1, i.maxQty) }
-                  : i
+                i === existing ? { ...i, quantity: Math.min(i.quantity + 1, i.maxQty) } : i
               ),
             };
           }
@@ -54,13 +52,11 @@ export const useCart = create<CartState>()(
 
       removeItem: (productId, size) =>
         set((state) => ({
-          items: state.items.filter(
-            (i) => !(i.productId === productId && i.size === size)
-          ),
+          items: state.items.filter((i) => !(i.productId === productId && i.size === size)),
         })),
 
       clear: () => set({ items: [] }),
     }),
-    { name: "nr-store-cart" } // clave en localStorage
+    { name: "nr-store-cart" }
   )
 );
