@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, MessageCircle, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import OrderActions from "@/components/admin/OrderActions";
 import { formatPrice } from "@/lib/utils";
 import { formatDateTime, monthKey, monthName, monthStart, normalizeMonth, parseMonth } from "@/lib/admin/dates";
 import { CHANNEL_LABELS, STATUS_LABELS, type Order, type OrderStatus } from "@/types/orders";
 
-export const metadata = { title: "Ventas | NR ADMIN" };
+export const metadata = { title: "Ventas | NEXO 24 ADMIN" };
 
 type SP = { mes?: string; origen?: string; estado?: string };
+type ExtendedOrder = Order & { tracking_number?: string | null; label_url?: string | null };
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
   pending: "bg-amber-400/10 text-amber-400",
@@ -48,7 +49,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   if (sp.estado && sp.estado in STATUS_LABELS) query = query.eq("status", sp.estado);
 
   const { data } = await query;
-  const orders = (data ?? []) as Order[];
+  const orders = (data ?? []) as ExtendedOrder[];
 
   const chip = (active: boolean) =>
     `rounded-full px-3 py-1 text-xs ${active ? "bg-lime-400 font-bold text-zinc-950" : "bg-white/5 text-zinc-300 hover:bg-white/10"}`;
@@ -56,7 +57,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black tracking-tight">Ventas</h1>
+        <h1 className="text-2xl font-black tracking-tight">Ventas y Despachos</h1>
         <div className="flex items-center gap-2 text-sm">
           <Link href={href({ mes: monthKey(prev.year, prev.month0) })} aria-label="Mes anterior" className="rounded-full border border-white/15 p-2 hover:border-lime-400">
             <ChevronLeft size={16} />
@@ -98,6 +99,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       <p className="text-xs text-zinc-500">
                         {formatDateTime(o.created_at)} · {CHANNEL_LABELS[o.channel ?? "web"] ?? o.channel} · {units}{" "}
                         {units === 1 ? "prenda" : "prendas"}
+                        {o.shipping_service ? ` · ${o.shipping_service}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-4">
@@ -110,6 +112,32 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   </summary>
 
                   <div className="space-y-4 border-t border-white/10 p-4 text-sm">
+                    {/* BLOQUE DE LOGÍSTICA Y ETIQUETA PDF */}
+                    {(o.shipping_service || o.tracking_number || o.label_url) && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime-400/25 bg-lime-400/5 p-3">
+                        <div className="space-y-0.5">
+                          <p className="flex items-center gap-1.5 font-semibold text-lime-400">
+                            <Truck size={15} /> {o.shipping_service ?? "Envío"}
+                          </p>
+                          {o.tracking_number && (
+                            <p className="text-xs text-zinc-300">
+                              Seguimiento: <span className="font-mono font-bold text-white">{o.tracking_number}</span>
+                            </p>
+                          )}
+                        </div>
+                        {o.label_url && (
+                          <a
+                            href={`/api/admin/orders/${o.id}/label`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-lime-400 px-4 py-2 text-xs font-extrabold uppercase text-zinc-950 hover:bg-lime-300"
+                          >
+                            <FileText size={14} /> Imprimir Ticket PDF
+                          </a>
+                        )}
+                      </div>
+                    )}
+
                     <table className="w-full">
                       <thead className="text-left text-xs text-zinc-500">
                         <tr>
@@ -124,7 +152,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                         {o.order_items.map((i) => (
                           <tr key={i.id} className="border-t border-white/5">
                             <td className="py-1.5">{i.product_name}</td>
-                            <td className="py-1.5">{i.size}</td>
+                            <td className="py-1.5 font-bold text-lime-400">{i.size}</td>
                             <td className="py-1.5 text-right">{i.quantity}</td>
                             <td className="py-1.5 text-right">{formatPrice(i.unit_price)}</td>
                             <td className="py-1.5 text-right text-zinc-500">{formatPrice(i.unit_cost)}</td>
@@ -133,17 +161,11 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       </tbody>
                     </table>
 
-                    {o.shipping_cost > 0 && (
-                      <p className="text-zinc-400">
-                        Envío: {formatPrice(o.shipping_cost)} ({o.shipping_service})
-                      </p>
-                    )}
-
                     {(o.address || o.customer_email || o.customer_phone || o.notes) && (
                       <div className="space-y-1 text-zinc-400">
                         {o.address && (
                           <p>
-                            Dirección: {o.address}
+                            Destino: <span className="text-zinc-200">{o.address}</span>
                             {o.postal_code ? ` (CP ${o.postal_code})` : ""}
                           </p>
                         )}
@@ -156,7 +178,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                             </a>
                           </p>
                         )}
-                        {o.notes && <p>Nota: {o.notes}</p>}
+                        {o.notes && <p>Datos / DNI: {o.notes}</p>}
                       </div>
                     )}
 

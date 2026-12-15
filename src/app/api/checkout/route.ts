@@ -20,14 +20,15 @@ export async function POST(req: Request) {
   const name = clip(body.customer?.name, 80);
   const email = clip(body.customer?.email, 120);
   const phone = clip(body.customer?.phone, 30);
+  const dni = clip(body.customer?.dni, 20);
   const address = clip(body.customer?.address, 160);
+  const notes = clip(body.customer?.notes, 200);
 
   if (name.length < 2) return NextResponse.json({ error: "Ingresá tu nombre." }, { status: 400 });
   if (!EMAIL.test(email)) return NextResponse.json({ error: "Email inválido." }, { status: 400 });
   if (phone.replace(/\D/g, "").length < 8) return NextResponse.json({ error: "Teléfono inválido." }, { status: 400 });
-  if (address.length < 5) return NextResponse.json({ error: "Ingresá la dirección de envío." }, { status: 400 });
+  if (address.length < 4) return NextResponse.json({ error: "Ingresá la dirección o sucursal de envío." }, { status: 400 });
 
-  // 1) El envío se vuelve a cotizar en el servidor: el precio que mande el navegador no cuenta.
   const subtotal = await getSubtotal(lines);
   if (subtotal === null) return NextResponse.json({ error: "INVALID_CART" }, { status: 400 });
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   }
   if (!option) return NextResponse.json({ error: "Elegí una opción de envío." }, { status: 400 });
 
-  // 2) Pedido "pendiente" en la base (valida stock y congela precio y costo reales).
+  const fullNotes = [dni ? `DNI: ${dni}` : "", notes].filter(Boolean).join(" · ") || null;
   const admin = createAdminClient();
   const { data: orderId, error } = await admin.rpc("create_order", {
     p_source: "online",
@@ -54,58 +55,45 @@ export async function POST(req: Request) {
     p_address: address,
     p_shipping_cost: option.price,
     p_shipping_service: `${option.carrier} · ${option.service}`,
-    p_notes: null,
+    p_notes: fullNotes,
     p_items: lines.map((l) => ({ product_id: l.productId, size: l.size, quantity: l.quantity })),
     p_allow_price_override: false,
   });
-  if (error || !orderId) {
-    return NextResponse.json({ error: error?.message ?? "No pudimos crear el pedido." }, { status: 409 });
-  }
+  if (error || !orderId) return NextResponse.json({ error: error?.message ?? "No pudimos crear el pedido." }, { status: 409 });
 
-  // 3) Preferencia de Mercado Pago con los precios de la base.
+  await admin.from("orders").update({ shipping_meta: option.meta ?? { provider: "fallback" } }).eq("id", orderId);
+
   try {
-    const { data: items } = await admin
-      .from("order_items")
-      .select("product_name, size, quantity, unit_price")
-      .eq("order_id", orderId);
-
+    const { data: items } = await admin.from("order_items").select("product_name, size, quantity, unit_price").eq("order_id", orderId);
     const mpItems = (items ?? []).map((i, idx) => ({
       id: `${orderId}-${idx}`,
       title: `${i.product_name} - Talle ${i.size}`,
-      quantity: i.quantity as number,
-      unit_price: i.unit_price as number,
+      quantity: Number(i.quantity),
+      unit_price: Number(i.unit_price),
       currency_id: "ARS",
     }));
     if (option.price > 0) {
-      mpItems.push({
-        id: `${orderId}-envio`,
-        title: `Envío: ${option.service}`,
-        quantity: 1,
-        unit_price: option.price,
-        currency_id: "ARS",
-      });
+      mpItems.push({ id: `${orderId}-envio`, title: `Envío ${option.carrier}`, quantity: 1, unit_price: Number(option.price), currency_id: "ARS" });
     }
 
     const site = getSiteUrl();
-    const isPublic = site.startsWith("https://"); // MP no acepta auto_return ni webhooks con localhost
+    const isPublic = site.startsWith("https://");
     const back = `${site}/checkout/resultado`;
 
     const preference = await new Preference(getMpClient()).create({
       body: {
         items: mpItems,
-        payer: { name, email, phone: { number: phone } },
+        payer: { name, email },
         back_urls: { success: back, pending: back, failure: back },
         ...(isPublic ? { auto_return: "approved" as const, notification_url: `${site}/api/webhooks/mercadopago` } : {}),
         external_reference: String(orderId),
-        statement_descriptor: "NR STORE",
+        statement_descriptor: "NEXO 24",
       },
     });
-
-    if (!preference.init_point) throw new Error("Mercado Pago no devolvió el link de pago");
+    if (!preference.init_point) throw new Error("Sin link de pago");
     return NextResponse.json({ url: preference.init_point, orderId });
-  } catch (err) {
-    console.error("checkout/mp:", err);
-    await admin.rpc("cancel_order", { p_order_id: orderId }); // no dejamos pedidos huérfanos
-    return NextResponse.json({ error: "No pudimos iniciar el pago. Probá de nuevo en unos minutos." }, { status: 502 });
+  } catch (err: unknown) {
+    await admin.rpc("cancel_order", { p_order_id: orderId });
+    return NextResponse.json({ error: `Error Mercado Pago: ${err instanceof Error ? err.message : "desconocido"}` }, { status: 502 });
   }
 }

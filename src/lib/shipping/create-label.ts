@@ -1,0 +1,81 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const ZIPPIN_BASE = "https://api.zippin.com.ar/v2";
+
+export interface GeneratedLabel {
+  trackingNumber: string | null;
+  labelPdfBase64: string | null;
+  labelFilename: string;
+}
+
+export async function createShipmentAndGetLabel(orderId: string): Promise<GeneratedLabel> {
+  const key = process.env.ZIPPIN_API_KEY?.trim();
+  const secret = process.env.ZIPPIN_API_SECRET?.trim();
+  if (!key || !secret) return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+
+  const auth = "Basic " + Buffer.from(`${key}:${secret}`).toString("base64");
+  const admin = createAdminClient();
+  const { data: order } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!order || order.shipping_meta?.provider !== "zippin") return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+  if (order.tracking_number) return { trackingNumber: order.tracking_number, labelPdfBase64: null, labelFilename: "" };
+
+  const { data: items } = await admin.from("order_items").select("quantity").eq("order_id", orderId);
+  const totalUnits = (items ?? []).reduce((acc, i) => acc + Number(i.quantity || 1), 0);
+  const meta = order.shipping_meta;
+  const dniMatch = String(order.notes ?? "").match(/DNI:\s*(\d+)/i);
+
+  const destination: Record<string, unknown> = {
+    name: order.customer_name,
+    document: dniMatch ? dniMatch[1] : "11111111",
+    email: order.customer_email,
+    phone: order.customer_phone,
+    zipcode: order.postal_code,
+    street: order.address,
+    street_number: "S/N",
+    city: meta.city || order.address,
+    state: meta.state || "Buenos Aires",
+    ...(meta.serviceType === "pickup_point" && meta.pickupPointId ? { point_id: Number(meta.pickupPointId) } : {}),
+  };
+
+  const body = {
+    ...(process.env.ZIPPIN_ACCOUNT_ID ? { account_id: Number(process.env.ZIPPIN_ACCOUNT_ID) } : {}),
+    external_id: order.id,
+    carrier_id: Number(meta.carrierId),
+    service_type: meta.serviceType || "standard_delivery",
+    ...(process.env.ZIPPIN_ORIGIN_ID
+      ? { origin_id: Number(process.env.ZIPPIN_ORIGIN_ID) }
+      : {
+          origin: {
+            name: process.env.STORE_ORIGIN_NAME || "NEXO 24",
+            phone: process.env.STORE_ORIGIN_PHONE || "1100000000",
+            email: process.env.STORE_ORIGIN_EMAIL || "pedidos@nexo24.com",
+            zipcode: process.env.STORE_ORIGIN_ZIPCODE || "1888",
+            street: process.env.STORE_ORIGIN_STREET || "Av. San Martin",
+            street_number: process.env.STORE_ORIGIN_NUMBER || "1000",
+            city: process.env.STORE_ORIGIN_CITY || "Florencio Varela",
+            state: process.env.STORE_ORIGIN_STATE || "Buenos Aires",
+          },
+        }),
+    destination,
+    items: [{ weight: Math.max(300, totalUnits * 300), height: 10, width: 25, length: 32, description: `Pedido NEXO 24`, classification_id: 1 }],
+    declared_value: Number(order.total ?? 1000),
+  };
+
+  const res = await fetch(`${ZIPPIN_BASE}/shipments`, {
+    method: "POST",
+    headers: { Authorization: auth, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+
+  const shipment = await res.json();
+  const trackingNumber = shipment.tracking_number || shipment.delivery_id || String(shipment.id);
+  const labelUrl = `${ZIPPIN_BASE}/shipments/${shipment.id}/documentation?format=pdf`;
+
+  await admin.from("orders").update({ tracking_number: trackingNumber, label_url: labelUrl }).eq("id", orderId);
+
+  const pdfRes = await fetch(labelUrl, { headers: { Authorization: auth, Accept: "application/pdf" } });
+  const labelPdfBase64 = pdfRes.ok ? Buffer.from(await pdfRes.arrayBuffer()).toString("base64") : null;
+
+  return { trackingNumber, labelPdfBase64, labelFilename: `etiqueta-${order.id.slice(0, 8).toUpperCase()}.pdf` };
+}
