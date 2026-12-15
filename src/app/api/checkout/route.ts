@@ -8,6 +8,16 @@ import { getSubtotal, parseLines, parsePostalCode } from "@/lib/checkout/validat
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+function extractOrderId(data: unknown): string | null {
+  if (typeof data === "string" && data.trim()) return data.trim();
+  if (data && typeof data === "object") {
+    const obj = data as Record<string, unknown>;
+    if (typeof obj.id === "string" && obj.id.trim()) return obj.id.trim();
+    if (typeof obj.order_id === "string" && obj.order_id.trim()) return obj.order_id.trim();
+  }
+  return null;
+}
+
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
@@ -44,7 +54,7 @@ export async function POST(req: Request) {
 
   const fullNotes = [dni ? `DNI: ${dni}` : "", notes].filter(Boolean).join(" · ") || null;
   const admin = createAdminClient();
-  const { data: orderId, error } = await admin.rpc("create_order", {
+  const { data, error } = await admin.rpc("create_order", {
     p_source: "online",
     p_status: "pending",
     p_channel: "web",
@@ -59,21 +69,51 @@ export async function POST(req: Request) {
     p_items: lines.map((l) => ({ product_id: l.productId, size: l.size, quantity: l.quantity })),
     p_allow_price_override: false,
   });
-  if (error || !orderId) return NextResponse.json({ error: error?.message ?? "No pudimos crear el pedido." }, { status: 409 });
 
-  await admin.from("orders").update({ shipping_meta: option.meta ?? { provider: "fallback" } }).eq("id", orderId);
+  const orderId = extractOrderId(data);
+  if (error || !orderId) {
+    return NextResponse.json({ error: error?.message ?? "No pudimos crear el pedido." }, { status: 409 });
+  }
+
+  await admin
+    .from("orders")
+    .update({ shipping_meta: option.meta ?? { provider: "fallback" } })
+    .eq("id", orderId);
 
   try {
-    const { data: items } = await admin.from("order_items").select("product_name, size, quantity, unit_price").eq("order_id", orderId);
-    const mpItems = (items ?? []).map((i, idx) => ({
-      id: `${orderId}-${idx}`,
-      title: `${i.product_name} - Talle ${i.size}`,
-      quantity: Number(i.quantity),
-      unit_price: Number(i.unit_price),
-      currency_id: "ARS",
-    }));
+    const { data: items } = await admin
+      .from("order_items")
+      .select("product_name, size, quantity, unit_price")
+      .eq("order_id", orderId);
+
+    const mpItems = (items ?? [])
+      .filter((i) => Number(i.unit_price) > 0 && Number(i.quantity) > 0)
+      .map((i, idx) => ({
+        id: `${orderId}-${idx}`,
+        title: i.size ? `${i.product_name} - Talle ${i.size}` : String(i.product_name),
+        quantity: Number(i.quantity),
+        unit_price: Number(i.unit_price),
+        currency_id: "ARS",
+      }));
+
+    if (mpItems.length === 0 && subtotal > 0) {
+      mpItems.push({
+        id: `${orderId}-subtotal`,
+        title: "Productos NEXO 24",
+        quantity: 1,
+        unit_price: Number(subtotal),
+        currency_id: "ARS",
+      });
+    }
+
     if (option.price > 0) {
-      mpItems.push({ id: `${orderId}-envio`, title: `Envío ${option.carrier}`, quantity: 1, unit_price: Number(option.price), currency_id: "ARS" });
+      mpItems.push({
+        id: `${orderId}-envio`,
+        title: `Envío ${option.carrier}`,
+        quantity: 1,
+        unit_price: Number(option.price),
+        currency_id: "ARS",
+      });
     }
 
     const site = getSiteUrl();
@@ -94,6 +134,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: preference.init_point, orderId });
   } catch (err: unknown) {
     await admin.rpc("cancel_order", { p_order_id: orderId });
-    return NextResponse.json({ error: `Error Mercado Pago: ${err instanceof Error ? err.message : "desconocido"}` }, { status: 502 });
+    return NextResponse.json(
+      { error: `Error Mercado Pago: ${err instanceof Error ? err.message : "desconocido"}` },
+      { status: 502 }
+    );
   }
 }

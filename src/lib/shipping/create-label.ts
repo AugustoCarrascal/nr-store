@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const ZIPPIN_BASE = "https://api.zippin.com.ar/v2";
+const ZIPPIN_BASE = "https://api.zipnova.com.ar/v2";
 
 export interface GeneratedLabel {
   trackingNumber: string | null;
