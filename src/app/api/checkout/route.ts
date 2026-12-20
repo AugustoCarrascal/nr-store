@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getMpClient, getSiteUrl } from "@/lib/mercadopago";
 import { quoteShipping } from "@/lib/shipping";
 import { getSubtotal, parseLines, parsePostalCode } from "@/lib/checkout/validate";
+import { calculateTwoShirtsDiscount, isJerseyItem } from "@/lib/promo/two-for-twenty";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -52,8 +53,41 @@ export async function POST(req: Request) {
   }
   if (!option) return NextResponse.json({ error: "Elegí una opción de envío." }, { status: 400 });
 
-  const fullNotes = [dni ? `DNI: ${dni}` : "", notes].filter(Boolean).join(" · ") || null;
   const admin = createAdminClient();
+  const productIds = Array.from(new Set(lines.map((l) => l.productId)));
+  const { data: catalogRows } = await admin
+    .from("products")
+    .select("id, name, category, price")
+    .in("id", productIds);
+
+  const catalogMap = new Map(
+    (catalogRows ?? []).map((p) => [
+      String(p.id),
+      {
+        name: String(p.name ?? ""),
+        category: String(p.category ?? ""),
+        price: Number(p.price ?? 0),
+      },
+    ])
+  );
+
+  const promoLines = lines.map((l) => {
+    const prod = catalogMap.get(l.productId);
+    return {
+      id: l.productId,
+      name: prod?.name ?? "",
+      category: prod?.category ?? "",
+      price: prod?.price ?? 0,
+      quantity: l.quantity,
+    };
+  });
+
+  const promo = calculateTwoShirtsDiscount(promoLines);
+  const promoNote =
+    promo.discount > 0 ? `Promo Fiestas -20% (-$${promo.discount})` : "";
+  const fullNotes =
+    [dni ? `DNI: ${dni}` : "", notes, promoNote].filter(Boolean).join(" · ") || null;
+
   const { data, error } = await admin.rpc("create_order", {
     p_source: "online",
     p_status: "pending",
@@ -68,6 +102,7 @@ export async function POST(req: Request) {
     p_notes: fullNotes,
     p_items: lines.map((l) => ({ product_id: l.productId, size: l.size, quantity: l.quantity })),
     p_allow_price_override: false,
+    p_discount: promo.discount,
   });
 
   const orderId = extractOrderId(data);
@@ -83,25 +118,54 @@ export async function POST(req: Request) {
   try {
     const { data: items } = await admin
       .from("order_items")
-      .select("product_name, size, quantity, unit_price")
+      .select("product_id, product_name, size, quantity, unit_price")
       .eq("order_id", orderId);
 
-    const mpItems = (items ?? [])
-      .filter((i) => Number(i.unit_price) > 0 && Number(i.quantity) > 0)
-      .map((i, idx) => ({
+    const rawItems = (items ?? []).filter((i) => Number(i.unit_price) > 0 && Number(i.quantity) > 0);
+    const eligibleSubtotal = rawItems
+      .filter((i) => {
+        const cat = catalogMap.get(String(i.product_id ?? ""))?.category ?? "";
+        return isJerseyItem({
+          name: String(i.product_name ?? ""),
+          category: cat,
+          price: Number(i.unit_price),
+          quantity: Number(i.quantity),
+        });
+      })
+      .reduce((acc, i) => acc + Number(i.unit_price) * Number(i.quantity), 0);
+
+    const mpItems = rawItems.map((i, idx) => {
+      const qty = Number(i.quantity);
+      const unitPrice = Number(i.unit_price);
+      const lineTotal = unitPrice * qty;
+      const cat = catalogMap.get(String(i.product_id ?? ""))?.category ?? "";
+      const itemIsJersey = isJerseyItem({
+        name: String(i.product_name ?? ""),
+        category: cat,
+        price: unitPrice,
+        quantity: qty,
+      });
+      const lineDiscount =
+        promo.discount > 0 && itemIsJersey && eligibleSubtotal > 0
+          ? (promo.discount * lineTotal) / eligibleSubtotal
+          : 0;
+      const finalUnitPrice = Math.max(1, Math.round((lineTotal - lineDiscount) / qty));
+
+      return {
         id: `${orderId}-${idx}`,
         title: i.size ? `${i.product_name} - Talle ${i.size}` : String(i.product_name),
-        quantity: Number(i.quantity),
-        unit_price: Number(i.unit_price),
+        quantity: qty,
+        unit_price: finalUnitPrice,
         currency_id: "ARS",
-      }));
+      };
+    });
 
     if (mpItems.length === 0 && subtotal > 0) {
       mpItems.push({
         id: `${orderId}-subtotal`,
         title: "Productos NEXO 24",
         quantity: 1,
-        unit_price: Number(subtotal),
+        unit_price: Math.max(1, Number(subtotal) - promo.discount),
         currency_id: "ARS",
       });
     }
