@@ -1,3 +1,4 @@
+import ResetStatsButton from "@/components/admin/ResetStatsButton";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -124,6 +125,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <ChevronRight size={16} />
             </Link>
           )}
+          <ResetStatsButton />
         </div>
       </div>
 
