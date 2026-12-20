@@ -33,6 +33,13 @@ export default function AddToCart({ product }: { product: Product }) {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-red-500/30 bg-gradient-to-r from-red-950/60 via-zinc-900 to-emerald-950/60 px-4 py-3 text-xs text-zinc-100">
+        <span className="font-extrabold uppercase tracking-wider text-amber-300">
+          Promo Especial Fiestas · Tiempo limitado:
+        </span>{" "}
+        Llevando <strong>2 camisetas</strong> tenés <strong>20% OFF</strong>.
+      </div>
+
       <div>
         <p className="mb-3 text-sm font-semibold text-zinc-400">Talle</p>
         <SizeSelector stock={product.stock} selected={size} onSelect={setSize} />
