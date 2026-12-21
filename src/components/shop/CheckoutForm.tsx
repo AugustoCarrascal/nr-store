@@ -226,9 +226,31 @@ export default function CheckoutForm() {
             <span>Envío</span>
             <span>{selected ? (selected.price === 0 ? "Gratis" : formatPrice(selected.price)) : "—"}</span>
           </div>
-          <div className="flex justify-between pt-2 text-lg font-bold">
-            <span>Total</span>
-            <span className="text-lime-400">{Math.max(0, Number(formatPrice(total)) - Number((typeof calculateTwoShirtsDiscount === "function" ? calculateTwoShirtsDiscount(items ?? [])?.discount : 0) || 0))}</span>
+          <div className="space-y-1.5 pt-1">
+            {(() => {
+              const promoCalc = calculateTwoShirtsDiscount(items ?? []);
+              const discount = Number(promoCalc?.discount ?? 0) || 0;
+              if (discount <= 0) return null;
+              return (
+                <div className="flex justify-between text-sm font-medium text-emerald-400">
+                  <span>Promo Fiestas (20% OFF en 2 camisetas)</span>
+                  <span>- {formatPrice(discount)}</span>
+                </div>
+              );
+            })()}
+            <div className="flex justify-between pt-2 text-lg font-bold">
+              <span>Total</span>
+              <span className="text-lime-400">
+                {formatPrice(
+                  Math.max(
+                    0,
+                    (Number(subtotal) || 0) +
+                      (Number((selected?.price ?? 0)) || 0) -
+                      (Number(calculateTwoShirtsDiscount(items ?? [])?.discount ?? 0) || 0)
+                  )
+                )}
+              </span>
+            </div>
           </div>
         </div>
 
