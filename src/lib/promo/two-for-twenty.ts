@@ -1,16 +1,41 @@
 export type PromoCartItem = {
   id?: string;
   name?: string;
+  slug?: string;
   category?: string;
   price: number;
   quantity: number;
 };
 
+const NON_JERSEY_KEYWORDS = [
+  "conjunto",
+  "short",
+  "pantalon",
+  "pantalón",
+  "buzo",
+  "campera",
+  "medias",
+  "gorra",
+  "botin",
+  "botín",
+  "mochila",
+  "pelota",
+];
+
 export function isJerseyItem(item: PromoCartItem) {
   const cat = (item.category ?? "").toLowerCase();
-  if (cat.includes("club") || cat.includes("selecc")) return true;
-  const name = (item.name ?? "").toLowerCase();
-  return name.includes("camiseta") || name.includes("remera") || name.includes("casaca");
+  if (cat) {
+    return cat.includes("club") || cat.includes("selecc");
+  }
+  const text = `${item.name ?? ""} ${item.slug ?? ""}`.toLowerCase();
+  if (
+    text.includes("camiseta") ||
+    text.includes("remera") ||
+    text.includes("casaca")
+  ) {
+    return true;
+  }
+  return !NON_JERSEY_KEYWORDS.some((kw) => text.includes(kw));
 }
 
 export function calculateTwoShirtsDiscount(items: PromoCartItem[]) {
