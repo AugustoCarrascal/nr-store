@@ -8,6 +8,8 @@ import { getActiveReviews } from "@/lib/data/reviews";
 import { getFeaturedProducts, getProducts } from "@/lib/data/products";
 import { getLatestImages } from "@/lib/data/home";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const reviews = await getActiveReviews();
   const [featured, all, latest] = await Promise.all([

@@ -38,7 +38,7 @@ export default function OrderShippingActions({
 
   const phone = normalizeArPhone(customerPhone);
   const waMessage = encodeURIComponent(
-    `Hola ${customerName || "cliente"}, te escribimos de NR Store por tu pedido #${orderId.slice(0, 8)}.`
+    `Hola ${customerName || "cliente"}, te escribimos de Nexo 24 por tu pedido #${orderId.slice(0, 8)}.`
   );
   const waHref = phone ? `https://wa.me/${phone}?text=${waMessage}` : null;
   const zipnovaHref = zipnovaUrl || "https://app.zipnova.com.ar";

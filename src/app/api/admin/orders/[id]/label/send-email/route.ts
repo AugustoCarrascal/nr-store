@@ -45,7 +45,7 @@ export async function POST(
     body: JSON.stringify({
       from: fromEmail,
       to: [order.customer_email],
-      subject: `Etiqueta y seguimiento de tu compra #${String(order.id).slice(0, 8)} - NR Store`,
+      subject: `Etiqueta y seguimiento de tu compra #${String(order.id).slice(0, 8)} - Nexo 24`,
       html: `
         <p>Hola ${order.customer_name || "cliente"},</p>
         <p>Tu pedido <strong>#${String(order.id).slice(0, 8)}</strong> está en preparación.</p>
