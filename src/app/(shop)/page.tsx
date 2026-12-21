@@ -4,12 +4,14 @@ import HeroCarousel, { type HeroSlide } from "@/components/shop/HeroCarousel";
 import ProductCard from "@/components/shop/ProductCard";
 import TeamBanners from "@/components/shop/TeamBanners";
 import CustomerReviewsCarousel from "@/components/shop/CustomerReviewsCarousel";
+import { getActiveReviews } from "@/lib/data/reviews";
 import ChristmasDecor from "@/components/shop/ChristmasDecor";
 import TabReminder from "@/components/shop/TabReminder";
 import { getFeaturedProducts, getProducts } from "@/lib/data/products";
 import { getLatestImages } from "@/lib/data/home";
 
 export default async function HomePage() {
+  const reviews = await getActiveReviews();
   const [featured, all, latest] = await Promise.all([
     getFeaturedProducts(),
     getProducts(),
@@ -98,7 +100,7 @@ export default async function HomePage() {
       </section>
 
       <div className="mt-10 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-red-950/30 via-zinc-950 to-emerald-950/30 shadow-[0_0_30px_rgba(16,185,129,0.12)] sm:mt-12">
-        <CustomerReviewsCarousel />
+        <CustomerReviewsCarousel reviews={reviews} />
       </div>
 
       <TeamBanners />
