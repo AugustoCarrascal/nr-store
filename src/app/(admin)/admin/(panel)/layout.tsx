@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Boxes, LayoutDashboard, LogOut, Package, Plus, Receipt } from "lucide-react";
+import { Boxes, LayoutDashboard, LogOut, Package, Plus, Receipt , MessageSquareQuote } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 const NAV = [
@@ -8,6 +8,7 @@ const NAV = [
   { href: "/admin/ventas", label: "Ventas", icon: Receipt },
   { href: "/admin/productos", label: "Productos", icon: Package },
   { href: "/admin/stock", label: "Stock", icon: Boxes },
+  { href: "/admin/opiniones", label: "Opiniones", icon: MessageSquareQuote },
 ];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
