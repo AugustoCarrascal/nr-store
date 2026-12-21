@@ -9,7 +9,7 @@ const CATEGORIES = [
   { label: "Ropa deportiva", href: "/productos?category=Ropa%20deportiva" },
 ];
 
-const linkCls = "transition hover:text-lime-400";
+const linkCls = "shrink-0 whitespace-nowrap px-3 py-2 " + "transition hover:text-lime-400";
 
 export default function Navbar() {
   return (
@@ -42,7 +42,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        <nav aria-label="Principal" className="flex flex-wrap justify-center gap-x-7 gap-y-1 pb-3 text-xs font-semibold uppercase tracking-wider text-zinc-300 sm:text-sm">
+        <nav aria-label="Principal" className="flex flex-nowrap items-center justify-start gap-2 overflow-x-auto px-1 pb-3 text-xs font-semibold uppercase tracking-wider text-zinc-300 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:justify-center md:gap-7 md:overflow-visible sm:text-sm">
           <Link href="/" className={linkCls}>
             Inicio
           </Link>
