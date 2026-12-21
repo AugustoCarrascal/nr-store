@@ -5,8 +5,6 @@ import ProductCard from "@/components/shop/ProductCard";
 import TeamBanners from "@/components/shop/TeamBanners";
 import CustomerReviewsCarousel from "@/components/shop/CustomerReviewsCarousel";
 import { getActiveReviews } from "@/lib/data/reviews";
-import ChristmasDecor from "@/components/shop/ChristmasDecor";
-import TabReminder from "@/components/shop/TabReminder";
 import { getFeaturedProducts, getProducts } from "@/lib/data/products";
 import { getLatestImages } from "@/lib/data/home";
 
@@ -52,10 +50,7 @@ export default async function HomePage() {
 
   return (
     <div className="relative overflow-x-clip">
-      <ChristmasDecor />
-      <TabReminder />
-
-      <div className="pt-5 sm:pt-7">
+<div className="pt-5 sm:pt-7">
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-red-950/90 via-zinc-900 to-emerald-950/90 px-4 py-3.5 text-sm shadow-[0_0_25px_rgba(245,158,11,0.18)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap items-center gap-2 text-zinc-100">
             <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(239,68,68,0.6)]">
