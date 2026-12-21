@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#09090b"/>
-  <text x="32" y="34" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="27" font-weight="900" letter-spacing="-1.5" textLength="54" lengthAdjust="spacingAndGlyphs">NX</text>
-  <text x="32" y="55" text-anchor="middle" fill="#a3e635" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="20" font-weight="900" letter-spacing="1" textLength="50" lengthAdjust="spacingAndGlyphs">24</text>
+  <!-- N -->
+  <path d="M8 33V13h5.2l9.6 12.6V13H28v20h-4.9L13.2 20.2V33H8z" fill="#ffffff"/>
+  <!-- X -->
+  <path d="M32 33l7.4-10.3L32.6 13h5.8l4.1 6.1L46.7 13H56l-7.6 9.8L56 33h-5.9l-4.5-6.5L41 33h-9z" fill="#ffffff"/>
+  <!-- 24 en acento lima -->
+  <path d="M12 53v-2.6l8.5-7.4c1.3-1.1 1.9-1.9 1.9-2.9 0-1.1-.8-1.9-2.1-1.9-1.3 0-2.2.8-2.4 2.2h-5.4c.2-3.9 3.2-6.6 7.9-6.6 4.6 0 7.6 2.5 7.6 6.2 0 2.3-1.1 4.1-3.6 6.2l-4.2 3.5h8V53H12z" fill="#a3e635"/>
+  <path d="M43 53v-4.2H31.5v-4.1L42.2 34h5.9v10.6H52v4.2h-3.9V53H43zm0-8.4v-5.7l-5.6 5.7H43z" fill="#a3e635"/>
 </svg>
