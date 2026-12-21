@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCart } from "@/store/cart";
 import { useHydrated } from "@/lib/useHydrated";
 import { formatPrice } from "@/lib/utils";
+import { calculateTwoShirtsDiscount } from "@/lib/promo/two-for-twenty";
 
 type Option = { id: string; carrier: string; service: string; price: number; etaDays: string };
 
@@ -209,13 +210,25 @@ export default function CheckoutForm() {
             <span>Subtotal</span>
             <span>{formatPrice(subtotal)}</span>
           </div>
-          <div className="flex justify-between text-zinc-400">
+          
+      {(() => {
+        const promoCalc = typeof calculateTwoShirtsDiscount === "function" ? calculateTwoShirtsDiscount(items ?? []) : null;
+        const discount = Number(promoCalc?.discount ?? promoCalc?.discount ?? 0);
+        if (!discount || discount <= 0) return null;
+        return (
+          <div className="flex items-center justify-between text-sm text-emerald-400">
+            <span>Promo Fiestas (20% OFF en 2 camisetas)</span>
+            <span>- {formatPrice(discount)}</span>
+          </div>
+        );
+      })()}
+      <div className="flex justify-between text-zinc-400">
             <span>Envío</span>
             <span>{selected ? (selected.price === 0 ? "Gratis" : formatPrice(selected.price)) : "—"}</span>
           </div>
           <div className="flex justify-between pt-2 text-lg font-bold">
             <span>Total</span>
-            <span className="text-lime-400">{formatPrice(total)}</span>
+            <span className="text-lime-400">{Math.max(0, Number(formatPrice(total)) - Number((typeof calculateTwoShirtsDiscount === "function" ? calculateTwoShirtsDiscount(items ?? [])?.discount : 0) || 0))}</span>
           </div>
         </div>
 
