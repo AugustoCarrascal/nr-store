@@ -1,6 +1,6 @@
 import InfoPage from "@/components/shop/InfoPage";
 
-export const metadata = { title: "Cómo comprar | NR STORE" };
+export const metadata = { title: "Cómo comprar | NEXO 24" };
 
 const STEPS = [
   ["Elegí tu camiseta", "Navegá por equipo, país o categoría, o usá el buscador. Elegí tu talle."],

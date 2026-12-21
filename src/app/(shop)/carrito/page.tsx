@@ -1,6 +1,6 @@
 import CartView from "@/components/shop/CartView";
 
-export const metadata = { title: "Carrito | NR STORE" };
+export const metadata = { title: "Carrito | NEXO 24" };
 
 export default function CarritoPage() {
   return (

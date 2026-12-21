@@ -2,7 +2,7 @@ import { MessageCircle } from "lucide-react";
 import InfoPage from "@/components/shop/InfoPage";
 import { STORE } from "@/lib/config";
 
-export const metadata = { title: "Contacto | NR STORE" };
+export const metadata = { title: "Contacto | NEXO 24" };
 
 export default function ContactoPage() {
   const whatsapp = `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(STORE.whatsappMessage)}`;

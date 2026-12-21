@@ -1,7 +1,7 @@
 import StockTable, { type StockRow } from "@/components/admin/StockTable";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Stock | NR ADMIN" };
+export const metadata = { title: "Stock | NEXO 24 ADMIN" };
 
 export default async function StockPage() {
   const supabase = await createClient();

@@ -1,6 +1,6 @@
 import CheckoutForm from "@/components/shop/CheckoutForm";
 
-export const metadata = { title: "Finalizar compra | NR STORE" };
+export const metadata = { title: "Finalizar compra | NEXO 24" };
 
 export default function CheckoutPage() {
   return (

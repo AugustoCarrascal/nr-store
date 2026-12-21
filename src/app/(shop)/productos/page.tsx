@@ -6,7 +6,7 @@ import SortSelect from "@/components/shop/SortSelect";
 import { getProducts } from "@/lib/data/products";
 import { buildHref, cleanParams, filterProducts, sortProducts, type CatalogParams } from "@/lib/catalog";
 
-export const metadata = { title: "Camisetas | NR STORE" };
+export const metadata = { title: "Camisetas | NEXO 24" };
 
 export default async function ProductosPage({
   searchParams,

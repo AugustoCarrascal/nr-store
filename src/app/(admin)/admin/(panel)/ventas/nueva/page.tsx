@@ -1,7 +1,7 @@
 import ManualSaleForm, { type SaleProduct } from "@/components/admin/ManualSaleForm";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Registrar venta | NR ADMIN" };
+export const metadata = { title: "Registrar venta | NEXO 24 ADMIN" };
 
 export default async function NewSalePage() {
   const supabase = await createClient();

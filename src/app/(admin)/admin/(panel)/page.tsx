@@ -17,7 +17,7 @@ import {
 } from "@/lib/admin/dates";
 import { delta, summarize, topProducts, type StatOrder } from "@/lib/admin/stats";
 
-export const metadata = { title: "Resumen | NR ADMIN" };
+export const metadata = { title: "Resumen | NEXO 24 ADMIN" };
 
 function Kpi({ label, value, sub, accent }: { label: string; value: string; sub?: ReactNode; accent?: boolean }) {
   return (

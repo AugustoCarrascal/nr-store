@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "NR STORE | Camisetas y ropa deportiva",
+  title: "NEXO 24 | Camisetas y ropa deportiva",
   description: "Camisetas de fútbol y ropa deportiva. Envíos a todo el país.",
 };
 

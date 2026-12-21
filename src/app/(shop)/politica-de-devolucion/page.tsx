@@ -1,6 +1,6 @@
 import InfoPage from "@/components/shop/InfoPage";
 
-export const metadata = { title: "Política de devolución | NR STORE" };
+export const metadata = { title: "Política de devolución | NEXO 24" };
 
 // IMPORTANTE: este texto es un ejemplo. Editalo con las condiciones reales de tu negocio.
 export default function DevolucionPage() {

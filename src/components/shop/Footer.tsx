@@ -70,7 +70,7 @@ export default function Footer() {
       </div>
 
       <p className="border-t border-white/10 py-5 text-center text-xs text-zinc-600">
-        © {new Date().getFullYear()} NR STORE. Todos los derechos reservados.
+        © {new Date().getFullYear()} NEXO 24. Todos los derechos reservados.
       </p>
     </footer>
   );

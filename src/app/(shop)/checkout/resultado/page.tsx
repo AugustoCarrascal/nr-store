@@ -3,7 +3,7 @@ import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import ClearCart from "@/components/shop/ClearCart";
 import { STORE } from "@/lib/config";
 
-export const metadata = { title: "Estado de tu compra | NR STORE" };
+export const metadata = { title: "Estado de tu compra | NEXO 24" };
 
 type SP = { status?: string; collection_status?: string; external_reference?: string };
 
@@ -15,7 +15,7 @@ export default async function ResultadoPage({ searchParams }: { searchParams: Pr
   const state = status === "approved" ? "ok" : status === "pending" || status === "in_process" ? "pending" : "fail";
 
   const wa = `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(
-    `Hola NR STORE! Te escribo por mi pedido${ref ? ` #${ref}` : ""}.`
+    `Hola NEXO 24! Te escribo por mi pedido${ref ? ` #${ref}` : ""}.`
   )}`;
 
   return (

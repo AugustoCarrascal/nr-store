@@ -9,7 +9,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
-  return { title: product ? `${product.name} | NR STORE` : "Producto no encontrado" };
+  return { title: product ? `${product.name} | NEXO 24` : "Producto no encontrado" };
 }
 
 export default async function ProductPage({ params }: Props) {
