@@ -7,11 +7,15 @@ import CustomerReviewsCarousel from "@/components/shop/CustomerReviewsCarousel";
 import { getActiveReviews } from "@/lib/data/reviews";
 import { getFeaturedProducts, getProducts } from "@/lib/data/products";
 import { getLatestImages } from "@/lib/data/home";
+import { getActiveHeroSlides } from "@/lib/data/hero";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const reviews = await getActiveReviews();
+  const [reviews, customSlides] = await Promise.all([
+    getActiveReviews(),
+    getActiveHeroSlides(),
+  ]);
   const [featured, all, latest] = await Promise.all([
     getFeaturedProducts(),
     getProducts(),
@@ -20,7 +24,7 @@ export default async function HomePage() {
 
   const showcase = (featured.length > 0 ? featured : all).slice(0, 8);
 
-  const slides: HeroSlide[] = [
+  const defaultSlides: HeroSlide[] = [
     {
       title: "Especial Navidad · NEXO 24",
       subtitle: "Llevando 2 camisetas tenés 20% OFF. Promo por tiempo limitado con envío a todo el país.",
@@ -41,7 +45,7 @@ export default async function HomePage() {
     .map((p) => p.images[0])
     .filter((v): v is string => !!v);
   if (featuredImages.length > 0) {
-    slides.push({
+    defaultSlides.push({
       title: "Nuestros destacados",
       subtitle: "Una selección de las camisetas del momento.",
       cta: "Ver destacados",
@@ -49,6 +53,8 @@ export default async function HomePage() {
       images: featuredImages.slice(0, 3),
     });
   }
+
+  const slides: HeroSlide[] = customSlides.length > 0 ? customSlides : defaultSlides;
 
   return (
     <div className="relative overflow-x-clip">
