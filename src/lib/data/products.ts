@@ -7,6 +7,7 @@ export async function getProducts(): Promise<Product[]> {
     .from("products")
     .select("*")
     .eq("active", true)
+    .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -23,6 +24,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     .select("*")
     .eq("active", true)
     .eq("featured", true)
+    .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 
   if (error) {

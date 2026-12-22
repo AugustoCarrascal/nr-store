@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Plus, Shirt } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils";
+import ProductOrderButton from "@/components/admin/ProductOrderButton";
 import type { Product } from "@/types";
 
 type CostRel = { cost_price: number };
@@ -18,7 +19,7 @@ export default async function AdminProductsPage() {
   const { data } = await supabase
     .from("products")
     .select("*, product_costs(cost_price)")
-    .order("created_at", { ascending: false });
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: false });
   const rows = (data ?? []) as Row[];
 
   return (
