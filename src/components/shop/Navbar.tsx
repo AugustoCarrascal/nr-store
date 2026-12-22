@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import CartIcon from "./CartIcon";
+import SantaHat24 from "./SantaHat24";
 
 const CATEGORIES = [
   { label: "Todas las prendas", href: "/productos" },
@@ -32,8 +33,9 @@ export default function Navbar() {
             className="order-1 inline-flex items-center gap-1.5 text-2xl font-black tracking-tighter text-white font-[family-name:var(--font-display)] md:order-2 md:text-3xl"
           >
             <span>NEXO</span>
-            <span className="rounded-md bg-lime-400 px-1.5 py-0.5 text-xl leading-none text-zinc-950 md:text-2xl">
+            <span className="relative rounded-md bg-lime-400 px-1.5 py-0.5 text-xl leading-none text-zinc-950 md:text-2xl">
               24
+              <SantaHat24 enabled={true} />
             </span>
           </Link>
 
