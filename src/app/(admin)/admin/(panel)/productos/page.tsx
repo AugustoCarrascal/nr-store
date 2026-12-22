@@ -26,12 +26,15 @@ export default async function AdminProductsPage() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-black tracking-tight">Productos</h1>
-        <Link
+        <div className="flex items-center gap-2">
+          <ProductOrderButton initialItems={rows.map((p) => ({ id: p.id, name: p.name, image: p.images[0] ?? null, active: p.active }))} />
+          <Link
           href="/admin/productos/nuevo"
           className="flex items-center gap-2 rounded-full bg-lime-400 px-5 py-2 text-sm font-bold text-zinc-950 hover:bg-lime-300"
         >
           <Plus size={16} /> Nuevo
         </Link>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-white/10">

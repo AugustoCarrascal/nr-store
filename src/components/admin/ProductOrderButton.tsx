@@ -45,6 +45,19 @@ export default function ProductOrderButton({ initialItems }: { initialItems: Ord
     });
   }
 
+  function setPosition(index: number, rawPos: string) {
+    const parsed = Number.parseInt(rawPos, 10);
+    if (Number.isNaN(parsed)) return;
+    const targetIdx = Math.max(0, Math.min(items.length - 1, parsed - 1));
+    if (targetIdx === index) return;
+    setItems((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIdx, 0, moved);
+      return copy;
+    });
+  }
+
   async function saveOrder() {
     setSaving(true);
     setError(null);
@@ -91,7 +104,7 @@ export default function ProductOrderButton({ initialItems }: { initialItems: Ord
               <div>
                 <h2 className="text-lg font-bold text-white">Orden de camisetas</h2>
                 <p className="text-xs text-zinc-400">
-                  La #1 se muestra primero en la tienda y en el catálogo.
+                  Escribí el número de puesto (1 = primera) o usá las flechas.
                 </p>
               </div>
               <button
@@ -110,9 +123,25 @@ export default function ProductOrderButton({ initialItems }: { initialItems: Ord
                   key={item.id}
                   className="flex items-center gap-3 rounded-xl border border-white/10 bg-zinc-900/70 p-2.5"
                 >
-                  <span className="w-7 shrink-0 text-center text-xs font-bold text-lime-400">
-                    #{idx + 1}
-                  </span>
+                  <label className="flex shrink-0 items-center gap-1 text-xs font-bold text-lime-400">
+                    #
+                    <input
+                      key={`${item.id}-${idx}`}
+                      type="number"
+                      min={1}
+                      max={items.length}
+                      defaultValue={idx + 1}
+                      onBlur={(e) => setPosition(idx, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setPosition(idx, (e.currentTarget as HTMLInputElement).value);
+                        }
+                      }}
+                      aria-label={`Posición de ${item.name}`}
+                      className="w-12 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 text-center text-xs font-bold text-white outline-none focus:border-lime-400"
+                    />
+                  </label>
                   <div className="h-12 w-10 shrink-0 overflow-hidden rounded bg-zinc-800">
                     {item.image && (
                       <img src={item.image} alt="" className="h-full w-full object-cover" />
