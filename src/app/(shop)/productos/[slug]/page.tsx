@@ -19,7 +19,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   return (
-    <section className="grid gap-10 py-10 md:grid-cols-2">
+    <section className="grid gap-8 py-6 md:grid-cols-[minmax(0,440px)_1fr] md:items-start">
       <ProductGallery images={product.images} video={product.video} name={product.name} />
 
       <div className="space-y-6">
