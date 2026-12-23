@@ -70,7 +70,7 @@ export default function OrderShippingActions({
       if (!res.ok) {
         setEmailStatus(data.error || "No se pudo enviar");
       } else {
-        setEmailStatus("Etiqueta enviada");
+        setEmailStatus("Seguimiento enviado");
       }
     } catch {
       setEmailStatus("Error de red");
@@ -128,7 +128,7 @@ export default function OrderShippingActions({
         className="inline-flex items-center gap-1.5 rounded-lg bg-lime-400/15 border border-lime-400/40 px-2.5 py-1.5 text-xs font-medium text-lime-300 hover:bg-lime-400/25 disabled:opacity-40"
       >
         <Mail size={13} />
-        {sendingEmail ? "Enviando…" : "Mandar etiqueta"}
+        {sendingEmail ? "Enviando…" : "Mandar seguimiento"}
       </button>
 
       {emailStatus && (

@@ -9,6 +9,23 @@ export interface GeneratedLabel {
   labelFilename: string;
 }
 
+// Zipnova devuelve la etiqueta en base64 dentro de un JSON y puede tardar en generarla
+export async function fetchLabelBase64(url: string, auth: string): Promise<string | null> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(url, { headers: { Authorization: auth, Accept: "application/json" }, cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const content = data.body ?? data.content ?? data.data;
+      if (typeof content === "string" && content) return content;
+      console.error("zipnova label: respuesta inesperada", Object.keys(data));
+      return null;
+    }
+    console.error("zipnova label:", res.status, await res.text().catch(() => ""));
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 3000));
+  }
+  return null;
+}
+
 export async function createShipmentAndGetLabel(orderId: string): Promise<GeneratedLabel> {
   const key = process.env.ZIPPIN_API_KEY?.trim();
   const secret = process.env.ZIPPIN_API_SECRET?.trim();
@@ -101,12 +118,11 @@ export async function createShipmentAndGetLabel(orderId: string): Promise<Genera
 
     const shipment = await res.json();
     const trackingNumber = shipment.tracking_number || shipment.delivery_id || String(shipment.id);
-    const labelUrl = `${ZIPPIN_BASE}/shipments/${shipment.id}/documentation?format=pdf`;
+    const labelUrl = `${ZIPPIN_BASE}/shipments/${shipment.id}/label.pdf`;
 
     await admin.from("orders").update({ tracking_number: trackingNumber, label_url: labelUrl }).eq("id", orderId);
 
-    const pdfRes = await fetch(labelUrl, { headers: { Authorization: auth, Accept: "application/pdf" } });
-    const labelPdfBase64 = pdfRes.ok ? Buffer.from(await pdfRes.arrayBuffer()).toString("base64") : null;
+    const labelPdfBase64 = await fetchLabelBase64(labelUrl, auth);
 
     return { trackingNumber, labelPdfBase64, labelFilename: `etiqueta-${order.id.slice(0, 8).toUpperCase()}.pdf` };
   } catch (err) {

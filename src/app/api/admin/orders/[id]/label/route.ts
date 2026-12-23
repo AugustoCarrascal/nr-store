@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchLabelBase64 } from "@/lib/shipping/create-label";
 
 export async function GET(
   _req: Request,
@@ -33,16 +34,12 @@ export async function GET(
   }
 
   const auth = "Basic " + Buffer.from(`${key}:${secret}`).toString("base64");
-  const pdfRes = await fetch(order.label_url, {
-    headers: { Authorization: auth, Accept: "application/pdf" },
-    cache: "no-store",
-  });
-
-  if (!pdfRes.ok) {
-    return NextResponse.json({ error: "No se pudo descargar el PDF desde el correo." }, { status: 502 });
+  const base64 = await fetchLabelBase64(order.label_url, auth);
+  if (!base64) {
+    return NextResponse.json({ error: "La etiqueta todavía no está disponible. Probá en unos minutos." }, { status: 502 });
   }
 
-  const buffer = await pdfRes.arrayBuffer();
+  const buffer = Buffer.from(base64, "base64");
   const filename = `etiqueta-nexo24-${order.id.slice(0, 8).toUpperCase()}.pdf`;
 
   return new NextResponse(buffer, {

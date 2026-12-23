@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(
-  request: Request,
+  _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const auth = await createClient();
@@ -36,8 +36,13 @@ export async function POST(
     );
   }
 
-  const origin = new URL(request.url).origin;
-  const labelUrl = `${origin}/api/admin/orders/${order.id}/label`;
+  if (!order.tracking_number) {
+    return NextResponse.json(
+      { error: "El pedido todavía no tiene código de seguimiento" },
+      { status: 400 }
+    );
+  }
+
   const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
   const resendRes = await fetch("https://api.resend.com/emails", {
@@ -49,11 +54,11 @@ export async function POST(
     body: JSON.stringify({
       from: fromEmail,
       to: [order.customer_email],
-      subject: `Etiqueta y seguimiento de tu compra #${String(order.id).slice(0, 8)} - Nexo 24`,
+      subject: `Seguimiento de tu compra #${String(order.id).slice(0, 8)} - Nexo 24`,
       html: `
         <p>Hola ${order.customer_name || "cliente"},</p>
         <p>Tu pedido <strong>#${String(order.id).slice(0, 8)}</strong> está en preparación.</p>
-        <p>Podés ver el comprobante/etiqueta de envío acá: <a href="${labelUrl}">${labelUrl}</a></p>
+        <p>Tu código de seguimiento es: <strong>${order.tracking_number}</strong></p>
       `,
     }),
   });
