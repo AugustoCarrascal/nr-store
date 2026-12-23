@@ -48,7 +48,7 @@ async function resolveOriginId(auth: string, accountId?: number): Promise<number
   return undefined;
 }
 
-async function resolveDestination(
+export async function resolveDestination(
   auth: string,
   rawPostalCode: string
 ): Promise<{ zipcode: string; city: string; state: string; id?: number }> {
