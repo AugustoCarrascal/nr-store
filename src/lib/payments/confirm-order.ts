@@ -10,15 +10,32 @@ export async function confirmPaymentWithMercadoPago(paymentId: string) {
   if (payment.status !== "approved" || !payment.external_reference) return { confirmed: false };
 
   const admin = createAdminClient();
-  const { data: order } = await admin.from("orders").select("id, total").eq("id", payment.external_reference).maybeSingle();
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, total")
+    .eq("id", payment.external_reference)
+    .maybeSingle();
   if (!order || (payment.transaction_amount ?? 0) + 1 < order.total) return { confirmed: false };
 
-  const { data: newlyPaid, error } = await admin.rpc("mark_order_paid", { p_order_id: order.id, p_payment_id: String(payment.id) });
+  const { data: newlyPaid, error } = await admin.rpc("mark_order_paid", {
+    p_order_id: order.id,
+    p_payment_id: String(payment.id),
+  });
   if (error) throw error;
 
   if (newlyPaid) {
-    const label = await createShipmentAndGetLabel(order.id).catch(() => undefined);
-    await sendDispatchEmail(order.id, String(payment.id), label).catch(() => {});
+    let label;
+    try {
+      label = await createShipmentAndGetLabel(order.id);
+    } catch (e) {
+      console.error("confirm-order: zippin error", e);
+    }
+
+    try {
+      await sendDispatchEmail(order.id, String(payment.id), label);
+    } catch (e) {
+      console.error("confirm-order: email error", e);
+    }
   }
   return { confirmed: true, orderId: order.id };
 }
