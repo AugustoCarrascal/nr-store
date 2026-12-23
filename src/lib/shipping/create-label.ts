@@ -37,7 +37,6 @@ export async function createShipmentAndGetLabel(orderId: string): Promise<Genera
     const meta = order.shipping_meta;
     const dniMatch = String(order.notes ?? "").match(/DNI:\s*(\d+)/i);
 
-    // Ciudad y provincia salen del código postal; calle y altura, de la dirección
     const location = await resolveDestination(auth, String(order.postal_code ?? ""));
     const firstPart = String(order.address ?? "").split(",")[0].trim();
     const streetMatch = firstPart.match(/^(.+?)\s+(\d{1,6})$/);
@@ -58,7 +57,6 @@ export async function createShipmentAndGetLabel(orderId: string): Promise<Genera
 
     const body = {
       ...(process.env.ZIPPIN_ACCOUNT_ID ? { account_id: Number(process.env.ZIPPIN_ACCOUNT_ID) } : {}),
-      // Zipnova admite como máximo 30 caracteres (el UUID tiene 36)
       external_id: order.id.replace(/-/g, "").slice(0, 30),
       carrier_id: Number(meta.carrierId),
       service_type: meta.serviceType || "standard_delivery",
