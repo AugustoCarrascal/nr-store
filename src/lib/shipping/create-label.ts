@@ -11,12 +11,12 @@ export interface GeneratedLabel {
 export async function createShipmentAndGetLabel(orderId: string): Promise<GeneratedLabel> {
   const key = process.env.ZIPPIN_API_KEY?.trim();
   const secret = process.env.ZIPPIN_API_SECRET?.trim();
-  if (!key || !secret) return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+  if (!key || !secret) { console.error("zippin: faltan ZIPPIN_API_KEY o ZIPPIN_API_SECRET"); return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" }; }
 
   const auth = "Basic " + Buffer.from(`${key}:${secret}`).toString("base64");
   const admin = createAdminClient();
   const { data: order } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
-  if (!order || order.shipping_meta?.provider !== "zippin") return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+  if (!order || order.shipping_meta?.provider !== "zippin") { console.error("zippin: orden inexistente o provider != zippin", { orderId, provider: order?.shipping_meta?.provider }); return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" }; }
   if (order.tracking_number) return { trackingNumber: order.tracking_number, labelPdfBase64: null, labelFilename: "" };
 
   const { data: items } = await admin.from("order_items").select("quantity").eq("order_id", orderId);
@@ -66,7 +66,7 @@ export async function createShipmentAndGetLabel(orderId: string): Promise<Genera
     headers: { Authorization: auth, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" };
+  if (!res.ok) { const errText = await res.text().catch(() => ""); console.error("zippin HTTP error:", res.status, errText); return { trackingNumber: null, labelPdfBase64: null, labelFilename: "" }; }
 
   const shipment = await res.json();
   const trackingNumber = shipment.tracking_number || shipment.delivery_id || String(shipment.id);
