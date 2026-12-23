@@ -34,8 +34,7 @@ export async function POST(req: NextRequest) {
 
   const secret = process.env.MP_WEBHOOK_SECRET?.trim();
   if (secret && !validSignature(req, url.searchParams.get("data.id") ?? dataId, secret)) {
-    console.error("webhook: firma inválida", { dataId });
-    return NextResponse.json({ error: "Firma inválida" }, { status: 401 });
+    console.warn("webhook: firma inválida, se verifica contra la API de MP", { dataId });
   }
 
   try {
