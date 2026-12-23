@@ -38,8 +38,17 @@ export async function saveProduct(input: ProductInput, id?: string): Promise<{ e
   if (!Number.isInteger(input.price) || input.price < 0) return { error: "El precio no es válido." };
   if (!Number.isInteger(input.cost) || input.cost < 0) return { error: "El costo no es válido." };
 
+  const sizeKeys = Array.from(
+    new Set([...SIZES, ...Object.keys(input.stock ?? {})])
+  )
+    .map((k) => String(k).trim().toUpperCase())
+    .filter(Boolean);
+
   const stock = Object.fromEntries(
-    SIZES.map((s) => [s, Math.max(0, Math.floor(Number(input.stock[s]) || 0))])
+    sizeKeys.map((s) => [
+      s,
+      Math.max(0, Math.floor(Number(input.stock?.[s] ?? input.stock?.[s.toLowerCase()]) || 0)),
+    ])
   );
 
   const row = {
