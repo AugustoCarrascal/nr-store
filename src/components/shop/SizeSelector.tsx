@@ -44,3 +44,5 @@ export function SizeSelector({ stock, selected, onSelect }: Props) {
     </div>
   );
 }
+
+export default SizeSelector;
