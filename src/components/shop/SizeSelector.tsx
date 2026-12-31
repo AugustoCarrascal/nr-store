@@ -1,28 +1,41 @@
+"use client";
+
 import { SIZES } from "@/types";
 
-type Props = {
+interface Props {
   stock: Record<string, number>;
   selected: string | null;
   onSelect: (size: string) => void;
-};
+}
 
-export default function SizeSelector({ stock, selected, onSelect }: Props) {
+const SIZE_ORDER = ["XS", ...SIZES, "3XL", "4XL", "5XL", "6XL"];
+
+export function SizeSelector({ stock, selected, onSelect }: Props) {
+  const keys = Object.keys(stock).filter((k) => k in stock);
+  const ordered = [
+    ...SIZE_ORDER.filter((s) => keys.includes(s)),
+    ...keys.filter((s) => !SIZE_ORDER.includes(s)),
+  ];
+
   return (
-    <div className="flex flex-wrap gap-3">
-      {SIZES.filter((s) => s in stock).map((size) => {
-        const qty = stock[size];
-        const soldOut = qty === 0;
-        const isSelected = selected === size;
-
+    <div className="flex flex-wrap gap-2">
+      {ordered.map((size) => {
+        const qty = stock[size] ?? 0;
+        const disabled = qty <= 0;
+        const active = selected === size;
         return (
           <button
             key={size}
             type="button"
-            disabled={soldOut}
+            disabled={disabled}
             onClick={() => onSelect(size)}
-            className={`h-12 w-14 rounded-lg border text-sm font-semibold transition
-              ${isSelected ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-white/20 hover:border-lime-400"}
-              ${soldOut ? "cursor-not-allowed text-zinc-600 line-through opacity-40 hover:border-white/20" : ""}`}
+            className={`min-w-[48px] px-3 py-2 text-sm font-medium rounded-lg border transition ${
+              disabled
+                ? "border-neutral-800 text-neutral-600 line-through cursor-not-allowed"
+                : active
+                  ? "border-white bg-white text-black"
+                  : "border-neutral-700 text-neutral-200 hover:border-neutral-400"
+            }`}
           >
             {size}
           </button>
